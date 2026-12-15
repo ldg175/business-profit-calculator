@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Business Profit Calculator</title>
+
+    <style>
+        body {
+            background-color: lightgray;
+            font-family: Arial;
+            text-align: center;
+            padding: 50px;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid gray;
+        }
+
+        button {
+            background-color: green;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Business Profit Calculator</h1>
+
+    <form id="calculator">
+        <p><label for="price">Selling Price ($)</label></p>
+        <input type="number" id="price" min="0" step="0.01" required>
+
+        <p><label for="cost">Cost per Unit ($)</label></p>
+        <input type="number" id="cost" min="0" step="0.01" required>
+
+        <p><label for="units">Units Sold</label></p>
+        <input type="number" id="units" min="0" step="1" required>
+
+        <p><label for="fixed">Fixed Costs ($)</label></p>
+        <input type="number" id="fixed" min="0" step="0.01" required>
+
+        <p><button type="submit">Calculate My Profit</button></p>
+    </form>
+
+    <section aria-live="polite">
+        <h2 id="result">Your profit: $0</h2>
+        <p>Total revenue: <strong id="revenue">—</strong></p>
+        <p>Total expenses: <strong id="expenses">—</strong></p>
+        <p>Profit margin: <strong id="margin">—</strong></p>
+        <p>Break-even point: <strong id="threshold">—</strong></p>
+    </section>
+
+    <script>
+        const form = document.getElementById("calculator");
+        const result = document.getElementById("result");
+        const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
+        const money = cents => currency.format(cents / 100);
+        const cents = id => Math.round(document.getElementById(id).valueAsNumber * 100);
+
+        function clearResults() {
+            result.textContent = "Your profit: —";
+            result.style.color = "";
+            document.querySelectorAll("section strong").forEach(field => field.textContent = "—");
+        }
+
+        form.addEventListener("input", clearResults);
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            clearResults();
+            const price = cents("price");
+            const cost = cents("cost");
+            const fixed = cents("fixed");
+            const units = document.getElementById("units").valueAsNumber;
+            const revenue = price * units;
+            const expenses = cost * units + fixed;
+            const profit = revenue - expenses;
+
+            if (![price, cost, fixed, units, revenue, expenses].every(Number.isSafeInteger)) {
+                result.textContent = "Values too large. Please enter smaller numbers.";
+                return;
+            }
+
+            // Round up to the first whole unit that covers all costs.
+            const contribution = price - cost;
+            let threshold = "Not achievable";
+            if (fixed === 0 || contribution > 0) {
+                const count = fixed === 0 ? 0 : Math.ceil(fixed / contribution);
+                threshold = count.toLocaleString("en-US") + (count === 1 ? " unit" : " units");
+            }
+
+            result.textContent = (profit < 0 ? "Your loss: " : "Your profit: ") + money(Math.abs(profit));
+            result.style.color = profit < 0 ? "#b00000" : profit > 0 ? "green" : "";
+            document.getElementById("revenue").textContent = money(revenue);
+            document.getElementById("expenses").textContent = money(expenses);
+            document.getElementById("margin").textContent = revenue
+                ? (100 * profit / revenue).toFixed(2) + "%" : "N/A (zero revenue)";
+            document.getElementById("threshold").textContent = threshold;
+        });
+    </script>
+</body>
+</html>
